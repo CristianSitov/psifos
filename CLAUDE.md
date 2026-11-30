@@ -10,6 +10,12 @@ Workspace-wide rules (read-only server, secrets, deploy trust) are in `~/Work/ap
 Each polls AEP and writes what it gets into the database. `routes/console.php` schedules none of them: they ran only while a count was live.
 Don't uncomment one without the user's say-so.
 
+## Local
+
+Served by the workspace mirror at https://sitov.ro.local (this folder is `/var/www/sitov.ro/current` there, with production's
+vhost and `www` pool). `make setup` once (composer, key, production's DB, assets), then `make up`; `make help` lists the rest.
+`make pull-db` brings production's data, real user accounts included: the dump (`sitov_ro_alegeri2024.sql`) stays gitignored.
+
 ## Production
 
 `/var/www/sitov.ro`, served by the shared `www` FPM pool (www-data), PHP 8.3. Release directories since 30 Nov 2026:
