@@ -1,0 +1,37 @@
+# psifos (sitov.ro)
+
+Laravel 11 + Tablar (Bootstrap) app: Romanian election turnout and results pages built from AEP's public JSON
+(`/prezidentiale2025`, `/status.json`, `/varsta`), plus Breeze/laravel-ui auth. MySQL database `sitov_ro_alegeri2024`.
+Workspace-wide rules (read-only server, secrets, deploy trust) are in `~/Work/apb/AGENTS.md`; this repo is not deploy-trusted.
+
+## Data fetching
+
+`app/Console/Commands` hold one fetcher per election (`app:fetch:hours:*`, `app:fetch:results:*`, `app:fetch:finals`).
+Each polls AEP and writes what it gets into the database. `routes/console.php` schedules none of them: they ran only while a count was live.
+Don't uncomment one without the user's say-so.
+
+## Production
+
+`/var/www/sitov.ro`, served by the shared `www` FPM pool (www-data), PHP 8.3. Release directories since 30 Nov 2026:
+
+```
+/var/www/sitov.ro/
+  current -> releases/<timestamp>
+  releases/<timestamp>/   built by GitHub Actions (composer --no-dev, vite build); 5 kept
+  shared/.env             server only
+  shared/storage/         logs and compiled views (no uploads)
+```
+
+nginx serves `current/public` with `$realpath_root`. www-data's crontab runs `schedule:run` from `current/`. No queue worker.
+
+## Deploy
+
+Push `main`, then run the workflow by hand; a push alone deploys nothing:
+
+```bash
+gh workflow run deploy.yml -R CristianSitov/psifos --ref main
+```
+
+It runs `migrate --force`, the config/view/event caches and a boot check before switching `current`. There is no route cache
+(duplicate auth route names, see `deploy.yml`). After editing `shared/.env`, deploy again or run
+`php8.3 artisan config:cache` in `current/`. Envoy is retired and refuses to run.

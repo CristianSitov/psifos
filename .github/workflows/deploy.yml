@@ -1,0 +1,115 @@
+name: Deploy
+
+# Release-directory deploy, the same layout as WoT (parathyra), Common Heritage, WCM and HoT:
+#   $DEPLOY_PATH/releases/<timestamp>/   code built here in CI (composer --no-dev, vite build; public/build is not in git)
+#   $DEPLOY_PATH/shared/.env             persistent env (server only)
+#   $DEPLOY_PATH/shared/storage/         logs, compiled views (server only; no uploads)
+#   $DEPLOY_PATH/current -> releases/<timestamp>
+# nginx serves $DEPLOY_PATH/current/public and passes $realpath_root to PHP, so the switch needs no FPM reload.
+# The scheduler (www-data's crontab) runs from current/. There is no queue worker.
+#
+# The old Envoy deploy's steps: migrate, then the build. Changes:
+# - composer --no-dev, and config/view/event caches (the in-place checkout ran with dev packages and no caches).
+#   A change to shared/.env needs a deploy, or `artisan config:cache` in current/, to take effect.
+#   No route cache: routes/web.php's Auth::routes() and routes/auth.php (Breeze) both name password.reset and
+#   password.update, and route:cache refuses duplicate names.
+# - 5 releases are kept.
+# Manual trigger only (Actions → Deploy → Run workflow, or `gh workflow run deploy.yml`), so a push deploys nothing.
+#
+# Repo secrets: SSH_HOST, SSH_PORT, SSH_USER (psifos), SSH_PRIVATE_KEY, DEPLOY_PATH (/var/www/sitov.ro).
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, pdo_mysql, curl, dom, fileinfo, bcmath
+          coverage: none
+
+      - name: Install Composer dependencies (production)
+        run: composer install --prefer-dist --no-interaction --no-dev --optimize-autoloader
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --no-audit --no-fund && npm run build
+
+      - name: Prepare SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ secrets.SSH_PORT }}" -H "${{ secrets.SSH_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Upload release
+        run: |
+          set -eu
+          RELEASE=$(date -u +%Y%m%d%H%M%S)
+          test -n "$RELEASE" && test -n "${{ secrets.DEPLOY_PATH }}"
+          echo "RELEASE=$RELEASE" >> "$GITHUB_ENV"
+          # Files belong to the deploy user, group www-data (it is a member), 750/640: nginx and PHP read them,
+          # other users don't. Leading slashes anchor excludes to the top level.
+          rsync -rltg --chown=:www-data --chmod=D750,F640 \
+            --exclude '.git' --exclude '/.github' --exclude 'node_modules' --exclude '/tests' \
+            --exclude '/storage' --exclude '/.env*' --exclude '/public/hot' --exclude '/public/storage' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${{ secrets.SSH_PORT }}" \
+            ./ "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:${{ secrets.DEPLOY_PATH }}/releases/$RELEASE/"
+
+      - name: Activate release
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${{ secrets.SSH_PORT }}" "${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}" \
+            bash -s -- "$DEPLOY_PATH" "$RELEASE" <<'REMOTE'
+          set -eu
+          # New release files 640/750. shared/storage/framework and logs carry a default ACL, which overrides this,
+          # so www-data can still write the logs and compiled views the deploy user creates there.
+          umask 027
+          D="$1"; R="$2"; PHP=/usr/bin/php8.3
+          test -n "$D" && test -n "$R"
+          for p in shared/.env shared/storage/framework shared/storage/logs releases/$R; do
+            test -e "$D/$p" || { echo "missing: $D/$p" >&2; exit 1; }
+          done
+          cd "$D/releases/$R"
+
+          # 1. Link what lives in shared/.
+          ln -sfn ../../shared/.env .env
+          ln -sfn ../../shared/storage storage
+          ln -sfn ../storage/app/public public/storage
+
+          # 2. Schema, caches and a boot check, all before anything goes live.
+          $PHP artisan migrate --force --no-interaction --no-ansi
+          $PHP artisan config:cache --no-ansi
+          $PHP artisan view:cache --no-ansi
+          $PHP artisan event:cache --no-ansi
+          $PHP artisan about --only=environment --no-ansi >/dev/null
+
+          # 3. www-data must read the whole release; nobody else may (the config cache holds secrets).
+          #    -h: change links, never what they point at.
+          chgrp -R -h www-data .
+          chmod -R o-rwx .
+          # Symlinks are skipped: their own mode is always 777 and means nothing.
+          bad=$(find . ! -type l \( \( -type f ! -perm -g=r \) -o \( -type d ! -perm -g=rx \) -o -perm -o=r -o ! -group www-data \) | head -n 5)
+          if [ -n "$bad" ]; then echo "permissions wrong on: $bad" >&2; exit 1; fi
+
+          # 4. Switch, keep the 5 newest releases. Release dirs hold only links to shared/, which rm does not follow.
+          cd "$D"
+          ln -sfn "releases/$R" current_tmp && mv -T current_tmp current
+          ls -1dt releases/*/ | tail -n +6 | xargs -r rm -rf
+          echo "Live: $(readlink current)"
+          REMOTE
