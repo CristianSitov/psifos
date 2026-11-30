@@ -215,7 +215,10 @@ Each phase ends with something runnable. Checkpoints are marked ⛳ and wait for
    - Document it in `docs/server.md`.
 2. ⛳ Server: expand the certificate to `www.sitov.ro` and `sitov.is-a.dev`, and add their redirects (D8).
 3. ⛳ Server: remove the dead `/alegeri2024/` vhost block.
-4. ⛳ Server, only if D4 is a new database: create the DB and its user.
+4. ⛳ Server (D4 chose a new database): create `sitov_ro` and its user.
+   - Point the default connection at it, and set `DB_ELECTIONS_*` to the old database. Both are `shared/.env` writes.
+   - Before the first deploy against it, copy the six Elections rows (`2024_11_23_*`, `2024_11_24_*`, `2025_05_17_*`) from the old `migrations` table into the new one. If they're missing, `migrate --force` tries to create the voting tables again and the deploy stops before switching.
+   - The old `users`, `sessions`, `cache` and `jobs` tables stay behind in `sitov_ro_alegeri2024`. The 33 bot accounts go nowhere.
 5. ⛳ Update the ledger entry (status, notes, `db`) after checking the server.
 
 **7. Go-live**
