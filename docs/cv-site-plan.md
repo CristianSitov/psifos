@@ -72,6 +72,30 @@ The content is edited in a CMS. Data can be seeded from his LinkedIn account. Th
 | D7 | CV download | A print stylesheet first; a generated PDF only if he wants one. |
 | D8 | Canonical host | `sitov.ro`, with `www` and `sitov.is-a.dev` redirecting to it. This needs a certificate that covers them, which is a server write. |
 
+### Decided at kickoff (30 Nov 2026)
+
+| # | The user chose |
+|---|---|
+| D1 | **A small hand-built admin**, not Filament. Wherever this plan says Filament or "the admin package", read: our own Blade admin under `/admin`. |
+| D2 | English only. |
+| D3 | Asked when content work starts (Phase 3). |
+| D4 | **A new `sitov_ro` database** for the site, with the elections tables staying in `sitov_ro_alegeri2024` on a second connection, `elections`. Creating the DB and its user is a server write, and the ledger changes too: both are ⛳ in Phase 6. Phase 1 already gives the Elections module its own connection. While both connections name the same database, nothing changes. |
+| D5 | A `mailto:` link. |
+| D6 | **No public auth.** Both stacks go in Phase 1, and the old auth URLs redirect to `/`. The only login is the admin's, and it needs a second factor: TOTP or a passkey/security key (Phase 2). |
+| D7 | A print stylesheet. |
+| D8 | `sitov.ro`, with `www` and `sitov.is-a.dev` redirecting to it. |
+| Layout | Confirmed: `app/Projects/<Name>/`. |
+
+**Kickoff check results (30 Nov 2026)**
+- Filament 5.12.2 resolves with Laravel 13.44.1, Livewire 4.4.10 and Tablar 13.8.0 on PHP 8.3, and production's PHP 8.3 has intl, gd and imagick. It wasn't chosen (D1), but the result stands if that changes.
+- Tablar 13 no longer requires laravel/ui. `staudenmeir/laravel-cte` 1.13 needs Laravel 13.
+- **LinkedIn.** The self-serve "Member Data Portability API (Member)" product is open to EEA and Swiss members, with no partner review. The user requests access in the developer portal and generates a 60-day token with its token tool.
+  - The Member Snapshot API's domains include `PROFILE` (headline and summary), `POSITIONS`, `EDUCATION`, `SKILLS` and `CERTIFICATIONS`.
+  - The docs disagree on the scope name (`r_dma_portability_self_serve` vs `r_dma_portability_member`).
+  - The optional "Sync from LinkedIn" route is therefore possible.
+- **The export archive** wasn't on the Mac at kickoff. LinkedIn's help page lists no CSV names, so name them from the real archive.
+- **Tests.** `RefreshDatabase` ran against the app's own database. Tests now use `sitov_ro_testing` (phpunit.xml), so they no longer wipe the mirror's production copy.
+
 ## Verify at kickoff (don't trust memory or blogs)
 
 - **Admin package vs Laravel 13.** In the mirror's `heritage-php83`, run `composer require filament/filament --dry-run` against the upgraded app. The 30 Nov search found only community kits that pair Filament 5 with Laravel 13, and no official matrix.
