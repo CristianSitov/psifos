@@ -9,10 +9,8 @@ name: Deploy
 # The scheduler (www-data's crontab) runs from current/. There is no queue worker.
 #
 # The old Envoy deploy's steps: migrate, then the build. Changes:
-# - composer --no-dev, and config/view/event caches (the in-place checkout ran with dev packages and no caches).
+# - composer --no-dev, and config/route/view/event caches (the in-place checkout ran with dev packages and no caches).
 #   A change to shared/.env needs a deploy, or `artisan config:cache` in current/, to take effect.
-#   No route cache: routes/web.php's Auth::routes() and routes/auth.php (Breeze) both name password.reset and
-#   password.update, and route:cache refuses duplicate names.
 # - 5 releases are kept.
 # Manual trigger only (Actions → Deploy → Run workflow, or `gh workflow run deploy.yml`), so a push deploys nothing.
 #
@@ -95,6 +93,7 @@ jobs:
           # 2. Schema, caches and a boot check, all before anything goes live.
           $PHP artisan migrate --force --no-interaction --no-ansi
           $PHP artisan config:cache --no-ansi
+          $PHP artisan route:cache --no-ansi
           $PHP artisan view:cache --no-ansi
           $PHP artisan event:cache --no-ansi
           $PHP artisan about --only=environment --no-ansi >/dev/null

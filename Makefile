@@ -38,6 +38,8 @@ db-import: ## Load $(DB).sql (gitignored; refresh it with pull-db) into the mirr
 	$(MIRROR) up
 	@# Same DB and user names as production; the password is local only (.env).
 	echo "CREATE DATABASE IF NOT EXISTS $(DB); CREATE USER IF NOT EXISTS 'alegeri2024'@'%' IDENTIFIED BY 'local'; GRANT ALL ON $(DB).* TO 'alegeri2024'@'%';" | $(MYSQL)
+	@# The tests refresh their own database (phpunit.xml), never this one.
+	echo "CREATE DATABASE IF NOT EXISTS sitov_ro_testing; GRANT ALL ON sitov_ro_testing.* TO 'alegeri2024'@'%';" | $(MYSQL)
 	$(MYSQL) $(DB) < $(DB).sql
 
 .PHONY: pull-db
@@ -49,6 +51,10 @@ pull-db: ## Replace $(DB).sql with a fresh production dump (real user accounts: 
 up: ## Start the workspace mirror, which serves this folder
 	$(MIRROR) up
 	@echo "app: $(SITE)   inbox: http://localhost:8025"
+
+.PHONY: test
+test: ## Run the test suite (against sitov_ro_testing, not the app's database)
+	$(APP) php artisan test
 
 .PHONY: sh
 sh: ## Shell into the mirror's PHP 8.3 container as www-data
