@@ -34,3 +34,7 @@ test('status.json reports presence and finals', function () {
 test('the fetch commands are registered', function () {
     $this->artisan('list')->expectsOutputToContain('app:fetch:finals')->assertSuccessful();
 });
+
+test('rows written on the elections connection do not leak between tests', function () {
+    expect(VotingFinal::count())->toBe(0);
+});
