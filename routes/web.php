@@ -1,8 +1,8 @@
 <?php
 
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\Votes;
 use Illuminate\Support\Facades\Route;
+
+// Mini-projects (app/Projects/*) register their own routes.
 
 Route::get('/', function () {
     return view('welcome');
@@ -16,13 +16,3 @@ foreach ([
 ] as $legacy) {
     Route::redirect($legacy, '/');
 }
-
-Route::get('/prezidentiale2025', [HomeController::class, 'index'])
-    ->name('prezidentiale2025');
-
-Route::get('/status.json', [HomeController::class, 'status']);
-
-Route::controller(Votes::class)
-    ->group(function () {
-        Route::get('/varsta', 'varsta');
-    });

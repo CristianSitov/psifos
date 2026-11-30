@@ -24,6 +24,7 @@
         <env name="CACHE_STORE" value="array"/>
         <!-- Tests refresh the database: never point them at the app's own (production-copy) database. -->
         <env name="DB_DATABASE" value="sitov_ro_testing" force="true"/>
+        <env name="DB_ELECTIONS_DATABASE" value="sitov_ro_testing" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

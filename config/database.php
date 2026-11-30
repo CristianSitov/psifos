@@ -49,6 +49,28 @@ return [
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
+
+        // The Elections project's tables (app/Projects/Elections). Each value falls back to the default
+        // connection's, so with no DB_ELECTIONS_* set both connections use the same database.
+        'elections' => [
+            'driver' => 'mysql',
+            'url' => env('DB_ELECTIONS_URL', env('DB_URL')),
+            'host' => env('DB_ELECTIONS_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('DB_ELECTIONS_PORT', env('DB_PORT', '3306')),
+            'database' => env('DB_ELECTIONS_DATABASE', env('DB_DATABASE', 'laravel')),
+            'username' => env('DB_ELECTIONS_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_ELECTIONS_PASSWORD', env('DB_PASSWORD', '')),
+            'unix_socket' => env('DB_SOCKET', ''),
+            'charset' => env('DB_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
     ],
 
     /*
