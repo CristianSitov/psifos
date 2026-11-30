@@ -7,5 +7,5 @@ use Illuminate\Support\Facades\Schedule;
 //    ->hourlyAt(1);
 //Schedule::command('app:fetch:results:2025')
 //    ->everyMinute();
-Schedule::command('app:fetch:finals')
-    ->everyMinute();
+//Schedule::command('app:fetch:finals')
+//    ->everyMinute();
