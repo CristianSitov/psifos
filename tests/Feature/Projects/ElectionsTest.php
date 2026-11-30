@@ -10,8 +10,11 @@ test('the elections project is registered from its manifest', function () {
 });
 
 test('the turnout page renders', function () {
-    $this->get('/prezidentiale2025')->assertOk()->assertSee('Elections')
-        ->assertSee('code.highcharts.com', false); // the project's Tablar page override is in use
+    $this->get('/prezidentiale2025')
+        ->assertOk()
+        ->assertSee('Elections')
+        ->assertSee('code.highcharts.com', false) // the project's Tablar overrides are in use
+        ->assertDontSee('Laravel v'); // and the footer names no framework version
 });
 
 test('status.json reports presence and finals', function () {

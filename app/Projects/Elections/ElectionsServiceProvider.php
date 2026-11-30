@@ -16,7 +16,8 @@ class ElectionsServiceProvider extends ServiceProvider
         $this->loadViewsFrom(__DIR__.'/resources/views', 'elections');
         $this->loadMigrationsFrom(__DIR__.'/database/migrations');
 
-        // Our two changes to Tablar's views (no top bar; Highcharts on every page) win over the package's.
+        // Our changes to Tablar's views win over the package's: no top bar, Highcharts on every page, and
+        // Tablar 11's footer (13's prints the Laravel version).
         $this->callAfterResolving('view', function ($view) {
             $view->prependNamespace('tablar', __DIR__.'/resources/views/tablar');
         });
