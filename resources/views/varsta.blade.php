@@ -7,7 +7,6 @@
 <body>
 <div class="container mt-5">
     <canvas id="myChart"></canvas>
-    <x-app-layout>
         @push('scripts')
             <script>
                 const data = {
@@ -38,7 +37,6 @@
                 );
             </script>
         @endpush
-    </x-app-layout>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 @stack('scripts')
